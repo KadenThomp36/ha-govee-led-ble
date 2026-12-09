@@ -268,8 +268,8 @@ async def test_prior_preflight_refreshes_master_brightness_in_every_mode(mode):
 
     async def refresh(**kwargs):
         assert kwargs["refresh_all"] is True
-        # Segments are not queried while syncing video; replies are dropped there (H6099).
-        assert kwargs["query_segments"] is (False if mode == "video" else None)
+        # Segments are not queried in animated modes; the H6099 drops those replies.
+        assert kwargs["query_segments"] is (None if mode in {"colour", "off"} else False)
         assert ReadDomain.BRIGHTNESS in kwargs["required_domains"]
         coordinator.brightness_pct = 37
         return True

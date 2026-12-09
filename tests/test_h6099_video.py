@@ -394,7 +394,7 @@ def test_zero_saturation_readback_keeps_sibling_video_fields(hass, model, accept
 
 
 @pytest.mark.parametrize(("video_mode", "queries_segments"), [("movie", False), ("off", True)])
-async def test_effect_prior_refresh_skips_segments_while_video_syncing(video_mode, queries_segments) -> None:
+async def test_effect_prior_refresh_skips_segments_while_animating(video_mode, queries_segments) -> None:
     from custom_components.ha_govee_led_ble.effect_runtime import async_prepare_effect_control_state
 
     device = coordinator("1.00.11")
