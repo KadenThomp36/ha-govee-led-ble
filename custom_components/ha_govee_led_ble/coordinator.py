@@ -998,9 +998,10 @@ class GoveeBLECoordinator(
             self.music_mode = "off"
         self.video_parameters = None
         self._configured_strings_confirmed = False
-        if self.profile.can_read(ReadDomain.PHYSICAL_IC_COUNT) and get_profile(self.model).physical_ic_count is None:
-            self._observed_physical_ic_count = None
-            self.profile = replace(self.profile, physical_ic_count=None)
+        # Keep the last observed physical IC count in the profile across reconnects. Only the
+        # per-connection confirmation is revoked (above); clearing the profile value here made every
+        # reconnect produce an unequal profile, which tripped the "profile changed before write"
+        # guards on devices that release the link between commands (H6099 video/music never applied).
         if self._client and self._client.is_connected:
             await self._disconnect_locked()
         elif self._client is not None:
@@ -1224,9 +1225,7 @@ class GoveeBLECoordinator(
             self.power_on_behaviour = None
             self.power_on_open_flag = None
         self._physical_ic_count_confirmed = False
-        if self.profile.can_read(ReadDomain.PHYSICAL_IC_COUNT) and get_profile(self.model).physical_ic_count is None:
-            self._observed_physical_ic_count = None
-            self.profile = replace(self.profile, physical_ic_count=None)
+        # See _ensure_connected: the observed IC count survives disconnects; confirmation does not.
         self._stop_keep_alive()
         self._disconnect_generation += 1
         if self._cancel_disconnect:

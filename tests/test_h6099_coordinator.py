@@ -243,9 +243,11 @@ async def test_ic_discovery_is_device_scoped_and_only_initializes_new_defaults(d
     notify(device, "aa400000")
     assert device.profile.physical_ic_count == 14
     device._clear_client_state(device._client)
-    assert device.profile.physical_ic_count is None
-    assert device.physical_ic_count_source == "unknown"
+    # The last observation survives the disconnect (stable profile), but must be re-confirmed.
+    assert device.profile.physical_ic_count == 14
+    assert not device._physical_ic_count_confirmed
     notify(device, "aa40003c")
+    assert device.profile.physical_ic_count == 60
     assert device.music_piano_key_count == 12 and device._field_revisions == {}
     assert device.physical_ic_count_source == "observed"
 
@@ -331,7 +333,9 @@ async def test_ic_reset_precedes_reconnect_await(hass, monkeypatch):
     device._client = client = MagicMock(is_connected=False, disconnect=AsyncMock())
 
     async def connect(*args, **kwargs):
-        assert device.profile.physical_ic_count is None
+        # Retained across reconnect so profile-equality guards stay stable; confirmation is revoked.
+        assert device.profile.physical_ic_count == 60
+        assert not device._physical_ic_count_confirmed
         assert device.installation_direction is None and device.camera_health == "unknown"
         assert device.subordinate_21_version == "1.00.11"
         assert not device.identity_fields_confirmed(frozenset({"subordinate_21_version"}))
