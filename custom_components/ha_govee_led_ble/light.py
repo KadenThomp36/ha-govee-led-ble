@@ -313,6 +313,7 @@ class GoveeBLELight(_GoveeLightServicesMixin, GoveeBLEEntity, RestoreEntity, Lig
                 setattr(self.coordinator, f, v)
             if not mode_updated:
                 self._attr_color_mode = mode_snap
+            _LOGGER.debug("Command for %s failed", self.coordinator.address, exc_info=err)
             if isinstance(err, HomeAssistantError):
                 raise
             raise HomeAssistantError(
@@ -1213,6 +1214,7 @@ class GoveeBLELight(_GoveeLightServicesMixin, GoveeBLEEntity, RestoreEntity, Lig
         except HomeAssistantError:
             raise
         except Exception as exc:
+            _LOGGER.debug("Saved effect apply for %s failed", self.coordinator.address, exc_info=exc)
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="effect_apply_failed",
