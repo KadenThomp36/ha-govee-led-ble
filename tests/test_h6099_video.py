@@ -391,3 +391,25 @@ def test_zero_saturation_readback_keeps_sibling_video_fields(hass, model, accept
     assert device.video_saturation == (0 if accepted else 100)
     assert ("video_saturation" in device._field_revisions) is accepted
     assert device._field_revisions["video_mode"] > 0
+
+
+@pytest.mark.parametrize(("video_mode", "queries_segments"), [("movie", False), ("off", True)])
+async def test_effect_prior_refresh_skips_segments_while_video_syncing(video_mode, queries_segments) -> None:
+    from custom_components.ha_govee_led_ble.effect_runtime import async_prepare_effect_control_state
+
+    device = coordinator("1.00.11")
+    device.active_mode = None
+    device.unknown_scene_code = device.diy_code = device.effect = None
+    device.music_mode = "off"
+    device.video_mode = video_mode
+
+    async def refresh(**kwargs):
+        for field in ("is_on", "brightness_pct", "color_mode"):
+            device._field_revisions[field] = device._field_revisions.get(field, 0) + 1
+        return True
+
+    device.refresh_state.side_effect = refresh
+    device.async_refresh_segments = AsyncMock(return_value=True)
+    assert await async_prepare_effect_control_state(device, require_restorable_static=False)
+    query_segments = device.refresh_state.await_args.kwargs["query_segments"]
+    assert (query_segments is not False) is queries_segments

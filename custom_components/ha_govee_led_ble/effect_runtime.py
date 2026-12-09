@@ -1622,10 +1622,14 @@ async def async_prepare_effect_control_state(
         )
         if readable and hasattr(coordinator, "_field_revisions")
     }
+    # Segment layout only matters for a colour/off prior (re-read below). While a camera
+    # backlight is syncing (video mode), the H6099 drops segment-page replies; querying them
+    # marks the link non-reusable, forcing a reconnect that aborts the guarded write.
+    skip_segments = profile.segment_colour_mode_ambiguous or _coordinator_mode(coordinator) == "video"
     refreshed = (
         await coordinator.refresh_state(
             refresh_all=True,
-            query_segments=False if profile.segment_colour_mode_ambiguous else None,
+            query_segments=False if skip_segments else None,
             required_domains=profile.read_domains
             & {ReadDomain.POWER, ReadDomain.BRIGHTNESS, ReadDomain.COLOUR_MODE, ReadDomain.MODE},
         )
